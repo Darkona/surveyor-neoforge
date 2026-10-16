@@ -6,7 +6,7 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 "Closes" means that this fork fully handles the bug or feature request. "Partly addresses", "Hardens against" and "Addresses" mean that it handles only the part that the entry describes, or that it removes a likely cause of a crash whose report does not have enough detail to confirm the fix. "Answers" means that the issue is a question, and the wiki answers it.
 
-## [1.2.4+1.21-neoforge] - 2026-09-29
+## [2.0.0+1.21-neoforge] - 2026-09-29
 
 ### Added
 - 2026-09-29: New option `debug`, or the JVM argument `-Dsurveyor.debug=true`. It logs what Surveyor does to `latest.log` with the prefix `[Surveyor/debug]`, for bug reports and test servers. Rare events get one line each: landmarks, POIs, structure discoveries, share groups, the world id and the map folder. Busy activity (chunk summaries, region files, packets, positions) is added up every 100 ticks. When it is off, it costs nothing.
