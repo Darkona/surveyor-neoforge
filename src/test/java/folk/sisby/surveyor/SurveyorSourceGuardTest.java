@@ -1,8 +1,12 @@
 package folk.sisby.surveyor;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -184,5 +188,27 @@ class SurveyorSourceGuardTest {
 		String skip = src.substring(src.indexOf("} else if (!Surveyor.CONFIG.builtins.poiLandmarksFromWorldgen) {"));
 		skip = skip.substring(0, skip.indexOf("} else {"));
 		assertFalse(skip.contains("byChunk"), "the deferral must honour the option");
+	}
+
+	@Test
+	@DisplayName("Every field the access transformer opens is read where its class is used")
+	void accessTransformerFieldsUsed() throws IOException {
+		List<String> sources;
+		try (Stream<Path> files = Files.walk(SRC)) {
+			sources = files.filter(f -> f.toString().endsWith(".java")).map(f -> {
+				try {
+					return Files.readString(f).replaceAll("(?m)^(import|package) .*$", "");
+				} catch (IOException e) {
+					throw new UncheckedIOException(e);
+				}
+			}).toList();
+		}
+		for (String line : Files.readAllLines(SRC.resolve("../../../../resources/META-INF/accesstransformer.cfg").normalize())) {
+			String[] parts = line.trim().split(" ");
+			if (parts.length != 3 || parts[2].contains("(")) continue;
+			String owner = parts[1].substring(parts[1].lastIndexOf('.') + 1).split("\\$")[0];
+			Pattern access = Pattern.compile("\\." + parts[2] + "\\b(?!\\s*\\()");
+			assertTrue(sources.stream().anyMatch(src -> src.contains(owner) && access.matcher(src).find()), "unused access transformer entry: " + line);
+		}
 	}
 }
