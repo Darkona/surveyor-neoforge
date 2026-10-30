@@ -62,12 +62,16 @@ neoForge {
 dependencies {
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation('com.tngtech.archunit:archunit-junit5:1.5.1') {
+		exclude group: 'org.slf4j', module: 'slf4j-api'
+	}
 }
 
 tasks.named('test', Test) {
 	useJUnitPlatform()
 	// FML runs the tests from its own run folder: source guards find the sources through this
 	systemProperty 'surveyor.projectDir', project.projectDir.absolutePath
+	systemProperty 'surveyor.classes', sourceSets.main.java.destinationDirectory.get().asFile.absolutePath
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
