@@ -3,7 +3,6 @@ package folk.sisby.surveyor.client;
 import folk.sisby.surveyor.util.SafeNbtWriter;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Sets;
-import com.mojang.authlib.GameProfile;
 import folk.sisby.surveyor.PlayerSummary;
 import folk.sisby.surveyor.Surveyor;
 import folk.sisby.surveyor.WorldSummary;
@@ -27,12 +26,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ClientSummary {
-	public interface SurveyorNetworkHandler {
-		ClientSummary surveyor$getSummary();
-
-		GameProfile getLocalGameProfile();
-	}
-
 	public static final String KEY_SHARED = "shared";
 	private final String saveFolder;
 	private final ClientPacketListener handler;

@@ -43,10 +43,6 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 public final class ServerSummary {
-	public interface SurveyorServer {
-		ServerSummary surveyor$getSummary();
-	}
-
 	public static final String KEY_GROUPS = "groups";
 	public static final String WORLD_ID_FILE = "world_id.dat";
 	public static final String KEY_WORLD_ID = "id";

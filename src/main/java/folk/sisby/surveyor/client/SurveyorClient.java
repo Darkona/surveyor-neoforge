@@ -176,7 +176,7 @@ public class SurveyorClient {
 
 	public static UUID getClientUuid() { // UUID needs to always match what the server is using.
 		if (Minecraft.getInstance().hasSingleplayerServer()) return ServerSummary.HOST;
-		GameProfile profile = ((ClientSummary.SurveyorNetworkHandler) Minecraft.getInstance().getConnection()).getLocalGameProfile();
+		GameProfile profile = ((SurveyorNetworkHandler) Minecraft.getInstance().getConnection()).getLocalGameProfile();
 		return profile.getId();
 	}
 
