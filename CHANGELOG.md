@@ -8,6 +8,8 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 ## [Unreleased]
 
+## [2.1.1+1.21-neoforge] - 2026-10-30
+
 ### Changed
 - 2026-10-30: The mixins on the server player and the client connection are now `MixinServerPlayer` and `MixinClientPacketListener`, named after their NeoForge targets instead of the Fabric names of the original. Crash reports and mixin logs show the new names; nothing else changes.
 
