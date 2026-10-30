@@ -8,6 +8,8 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 ## [Unreleased]
 
+## [2.1.0+1.21-neoforge] - 2026-10-29
+
 ### Added
 - 2026-10-29: GameTests check in a real server that a lit nether portal gets one landmark, that a sent chunk is always explored and that a structure missing from the registry is skipped. An architecture test keeps client code away from the dedicated server.
 
