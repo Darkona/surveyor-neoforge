@@ -13,7 +13,7 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 ### Changed
 - 2026-10-29: Nether portal landmarks come from NeoForge's portal event instead of a mixin. Portals lit with fire get the same landmark as before. A portal that another mod builds without lighting it no longer gets one.
-- 2026-10-29: For addon authors: the mixin interfaces `SurveyorPlayer`, `SurveyorServer` and `SurveyorNetworkHandler` are now nested in `PlayerSummary`, `ServerSummary` and `ClientSummary`. Use `PlayerSummary.of`, `ServerSummary.of` and `ClientSummary.of`, as before. `Surveyor.checkStructureExploration` is deprecated; use `WorldStructures.checkStructureExploration`.
+- 2026-10-29: For addon authors: `Surveyor.checkStructureExploration` is deprecated; use `WorldStructures.checkStructureExploration`.
 
 ## [2.0.0+1.21-neoforge] - 2026-09-29
 
