@@ -8,13 +8,22 @@ import folk.sisby.surveyor.landmark.component.LandmarkComponentTypes;
 import folk.sisby.surveyor.structure.WorldStructures;
 import folk.sisby.surveyor.terrain.WorldTerrain;
 import folk.sisby.surveyor.util.TextUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.portal.PortalShape;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,6 +31,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -44,6 +54,7 @@ public final class SurveyorGameEvents {
 		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onRightClickBlock);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurveyorGameEvents::onDeath);
 		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onClone);
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurveyorGameEvents::onPortalSpawn);
 	}
 
 	private static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -126,5 +137,25 @@ public final class SurveyorGameEvents {
 		if (event.getEntity() instanceof ServerPlayer player && event.getOriginal() instanceof ServerPlayer original) {
 			PlayerSummary.of(player).copyFrom(PlayerSummary.of(original));
 		}
+	}
+
+	private static void onPortalSpawn(BlockEvent.PortalSpawnEvent event) {
+		if (!Surveyor.CONFIG.builtins.netherPortalLandmarks || !(event.getLevel() instanceof ServerLevel world)) return;
+		PortalShape shape = event.getPortalSize();
+		BlockPos bottomLeft = shape.bottomLeft;
+		if (bottomLeft == null) return;
+		BlockPos topRight = bottomLeft.relative(Direction.UP, shape.height - 1).relative(shape.rightDir, shape.width - 1);
+		world.getServer().tell(new TickTask(world.getServer().getTickCount(), () -> addPortalLandmark(world, bottomLeft, topRight)));
+	}
+
+	private static void addPortalLandmark(ServerLevel world, BlockPos bottomLeft, BlockPos topRight) {
+		if (!world.getBlockState(bottomLeft).is(Blocks.NETHER_PORTAL)) return;
+		WorldLandmarks landmarks = WorldLandmarks.of(world);
+		if (landmarks == null) return;
+		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(PoiTypes.NETHER_PORTAL.location().getNamespace(), "poi/%s/%s/%s/%s".formatted(PoiTypes.NETHER_PORTAL.location().getPath(), bottomLeft.getX(), bottomLeft.getY(), bottomLeft.getZ()));
+		landmarks.put(Landmark.global(id, builder -> LandmarkComponentTypes.forBlock(builder, world, bottomLeft)
+			.add(LandmarkComponentTypes.COLOR, DyeColor.PURPLE.getFireworkColor())
+			.add(LandmarkComponentTypes.BOX, BoundingBox.fromCorners(bottomLeft, topRight))
+		));
 	}
 }

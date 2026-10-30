@@ -5,7 +5,6 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"MixinMinecraftServer",
-		"MixinNetherPortal",
 		"MixinServerPlayerEntity",
 		"MixinDebugPackets",
 		"MixinStructureStart"
