@@ -4,8 +4,10 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Table;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -463,6 +465,46 @@ public class SurveyorCommands {
 		return 1;
 	}
 
+	private static LiteralArgumentBuilder<CommandSourceStack> appendColorArgument(boolean global) {
+		return Commands.literal("surveyor:color")
+			.then(Commands.argument("color", StringArgumentType.greedyString())
+				.suggests((c, s) -> SharedSuggestionProvider.suggest(ChatFormatting.getNames(true, false), s))
+				.executes(c -> execute(c, (s, p, e, f) -> {
+					UUID owner = global ? WorldLandmarks.GLOBAL : hasArgument(c, "owner") ? UuidArgument.getUuid(c, "owner") : p == null ? null : Surveyor.getUuid(p);
+					if (owner == null) {
+						f.accept(prefix().append(Component.literal("missing UUID argument for server console").withStyle(ChatFormatting.RED)));
+						return 0;
+					}
+					try {
+						return appendColor(p, f, dimensionOrSource(c), owner, c.getArgument("id", ResourceLocation.class), c.getArgument("color", String.class));
+					} catch (CommandSyntaxException ex) {
+						throw new RuntimeException(ex);
+					}
+				}))
+			);
+	}
+
+	private static int trimGlobalLandmark(CommandContext<CommandSourceStack> c) {
+		return execute(c, (s, p, e, f) -> {
+			try {
+				return trimLandmark(p, f, dimensionOrSource(c), WorldLandmarks.GLOBAL, c.getArgument("id", ResourceLocation.class), c.getArgument("component", ResourceLocation.class));
+			} catch (CommandSyntaxException ex) {
+				throw new RuntimeException(ex);
+			}
+		});
+	}
+
+	private static boolean hasArgument(CommandContext<CommandSourceStack> c, String name) {
+		for (ParsedCommandNode<CommandSourceStack> node : c.getNodes()) {
+			if (node.getNode().getName().equals(name)) return true;
+		}
+		return false;
+	}
+
+	private static ServerLevel dimensionOrSource(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		return hasArgument(c, "dim") ? DimensionArgument.getDimension(c, "dim") : c.getSource().getLevel();
+	}
+
 	private static CompletableFuture<Suggestions> suggestLandmarks(CommandContext<CommandSourceStack> c, SuggestionsBuilder b, boolean global) {
 		ServerPlayer player = c.getSource().getPlayer();
 		if (player == null) return b.buildFuture();
@@ -471,7 +513,7 @@ public class SurveyorCommands {
 		SurveyorExploration exploration = op || mode.atLeast(NetworkMode.SERVER) ? null : mode.atLeast(NetworkMode.GROUP) ? SurveyorExploration.ofShared(player) : SurveyorExploration.of(player);
 		ServerLevel world;
 		try {
-			world = DimensionArgument.getDimension(c, "dim");
+			world = dimensionOrSource(c);
 		} catch (CommandSyntaxException e) {
 			throw new RuntimeException(e);
 		}
@@ -585,17 +627,9 @@ public class SurveyorCommands {
 					.requires(c -> c.hasPermission(2))
 					.then(Commands.argument("id", ResourceLocationArgument.id())
 						.suggests((c, b) -> suggestLandmarks(c, b, true))
-						.then(Commands.literal("surveyor:color")
-							.then(Commands.argument("color", StringArgumentType.greedyString())
-								.suggests((c, s) -> SharedSuggestionProvider.suggest(ChatFormatting.getNames(true, false), s))
-								.executes(c -> execute(c, (s, p, e, f) -> {
-									try {
-										return appendColor(p, f, DimensionArgument.getDimension(c, "dim"), WorldLandmarks.GLOBAL, c.getArgument("id", ResourceLocation.class), c.getArgument("color", String.class));
-									} catch (CommandSyntaxException ex) {
-										throw new RuntimeException(ex);
-									}
-								}))
-							)
+						.then(appendColorArgument(true))
+						.then(Commands.argument("dim", DimensionArgument.dimension())
+							.then(appendColorArgument(true))
 						)
 					)
 				)
@@ -605,13 +639,10 @@ public class SurveyorCommands {
 						.suggests((c, b) -> suggestLandmarks(c, b, true))
 						.then(Commands.argument("component", ResourceLocationArgument.id())
 							.suggests((c, b) -> SharedSuggestionProvider.suggestResource(LandmarkComponentType.keySet(), b))
-							.executes(c -> execute(c, (s, p, e, f) -> {
-								try {
-									return trimLandmark(p, f, DimensionArgument.getDimension(c, "dim"), WorldLandmarks.GLOBAL, c.getArgument("id", ResourceLocation.class), c.getArgument("component", ResourceLocation.class));
-								} catch (CommandSyntaxException ex) {
-									throw new RuntimeException(ex);
-								}
-							}))
+							.executes(SurveyorCommands::trimGlobalLandmark)
+							.then(Commands.argument("dim", DimensionArgument.dimension())
+								.executes(SurveyorCommands::trimGlobalLandmark)
+							)
 						)
 					)
 				)
@@ -752,40 +783,13 @@ public class SurveyorCommands {
 					.requires(c -> c.hasPermission(2))
 					.then(Commands.argument("id", ResourceLocationArgument.id())
 						.suggests((c, b) -> suggestLandmarks(c, b, true))
-						.then(Commands.literal("surveyor:color")
-							.then(Commands.argument("color", StringArgumentType.greedyString())
-								.suggests((c, s) -> SharedSuggestionProvider.suggest(ChatFormatting.getNames(true, false), s))
-								.then(Commands.argument("dim", DimensionArgument.dimension())
-									.then(Commands.argument("owner", UuidArgument.uuid())
-									.suggests(SurveyorCommands::suggestOwners)
-										.requires(c -> c.hasPermission(2))
-										.executes(c -> execute(c, (s, p, e, f) -> {
-											try {
-												return appendColor(p, f, DimensionArgument.getDimension(c, "dim"), UuidArgument.getUuid(c, "owner"), c.getArgument("id", ResourceLocation.class), c.getArgument("color", String.class));
-											} catch (CommandSyntaxException ex) {
-												throw new RuntimeException(ex);
-											}
-										}))
-									)
-									.executes(c -> execute(c, (s, p, e, f) -> {
-										try {
-											if (p == null) {
-												f.accept(prefix().append(Component.literal("missing UUID argument for server console").withStyle(ChatFormatting.RED)));
-												return 0;
-											}
-											return appendColor(p, f, DimensionArgument.getDimension(c, "dim"), Surveyor.getUuid(p), c.getArgument("id", ResourceLocation.class), c.getArgument("color", String.class));
-										} catch (CommandSyntaxException ex) {
-											throw new RuntimeException(ex);
-										}
-									}))
-								)
-								.executes(c -> execute(c, (s, p, e, f) -> {
-									if (p == null) {
-										f.accept(prefix().append(Component.literal("missing UUID argument for server console").withStyle(ChatFormatting.RED)));
-										return 0;
-									}
-									return appendColor(p, f, p.serverLevel(), Surveyor.getUuid(p), c.getArgument("id", ResourceLocation.class), c.getArgument("color", String.class));
-								}))
+						.then(appendColorArgument(false))
+						.then(Commands.argument("dim", DimensionArgument.dimension())
+							.then(appendColorArgument(false))
+							.then(Commands.argument("owner", UuidArgument.uuid())
+								.suggests(SurveyorCommands::suggestOwners)
+								.requires(c -> c.hasPermission(2))
+								.then(appendColorArgument(false))
 							)
 						)
 					)

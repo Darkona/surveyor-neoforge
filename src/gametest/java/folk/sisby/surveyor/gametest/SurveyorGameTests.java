@@ -1,5 +1,6 @@
 package folk.sisby.surveyor.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.DynamicOps;
 import folk.sisby.surveyor.Surveyor;
 import folk.sisby.surveyor.SurveyorExploration;
@@ -12,11 +13,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -34,6 +37,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @GameTestHolder(Surveyor.ID)
 @PrefixGameTestTemplate(false)
@@ -115,5 +119,51 @@ public final class SurveyorGameTests {
 		Structure copy = Structure.DIRECT_CODEC.parse(ops, encoded).getOrThrow();
 		helper.assertTrue(copy != village && registry.getResourceKey(copy).isEmpty(), "the copy is not in the registry");
 		return copy;
+	}
+
+	@GameTest(template = ROOM)
+	public static void colorCommandsEditLandmarksAndWaypoints(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		WorldLandmarks landmarks = WorldLandmarks.of(level);
+		helper.assertTrue(landmarks != null, "landmarks are enabled on a dedicated server");
+		BlockPos pos = helper.absolutePos(BlockPos.ZERO);
+		ResourceLocation landmarkId = Surveyor.id("command_test/landmark");
+		ResourceLocation waypointId = Surveyor.id("command_test/waypoint");
+		UUID owner = UUID.fromString("00000000-0000-0000-0000-00000000c0de");
+		landmarks.put(Landmark.global(landmarkId, b -> b.add(LandmarkComponentTypes.POS, pos)));
+		landmarks.put(Landmark.create(owner, waypointId, b -> b.add(LandmarkComponentTypes.POS, pos)));
+		String dimension = level.dimension().location().toString();
+
+		run(helper, "landmarks append " + landmarkId + " surveyor:color red");
+		assertColor(helper, landmarks.get(WorldLandmarks.GLOBAL, landmarkId), 0xFF5555);
+		run(helper, "landmarks append " + landmarkId + " " + dimension + " surveyor:color #00FF00");
+		assertColor(helper, landmarks.get(WorldLandmarks.GLOBAL, landmarkId), 0x00FF00);
+		run(helper, "landmarks trim " + landmarkId + " surveyor:color");
+		helper.assertTrue(landmarks.get(WorldLandmarks.GLOBAL, landmarkId).get(LandmarkComponentTypes.COLOR) == null, "trim removes the colour");
+		run(helper, "landmarks append " + landmarkId + " surveyor:color blue");
+		run(helper, "landmarks trim " + landmarkId + " surveyor:color " + dimension);
+		helper.assertTrue(landmarks.get(WorldLandmarks.GLOBAL, landmarkId).get(LandmarkComponentTypes.COLOR) == null, "trim with a dimension removes the colour");
+
+		run(helper, "waypoints append " + waypointId + " " + dimension + " " + owner + " surveyor:color #123456");
+		assertColor(helper, landmarks.get(owner, waypointId), 0x123456);
+		run(helper, "waypoints trim " + waypointId + " surveyor:color " + dimension + " " + owner);
+		helper.assertTrue(landmarks.get(owner, waypointId).get(LandmarkComponentTypes.COLOR) == null, "waypoint trim removes the colour");
+		helper.succeed();
+	}
+
+	private static void run(GameTestHelper helper, String command) {
+		MinecraftServer server = helper.getLevel().getServer();
+		int result;
+		try {
+			result = server.getCommands().getDispatcher().execute(command, server.createCommandSourceStack().withSuppressedOutput());
+		} catch (CommandSyntaxException | RuntimeException e) {
+			throw new GameTestAssertException("/" + command + " failed: " + e);
+		}
+		helper.assertTrue(result == 1, "/" + command + " returned " + result);
+	}
+
+	private static void assertColor(GameTestHelper helper, Landmark landmark, int expected) {
+		Integer color = landmark.get(LandmarkComponentTypes.COLOR);
+		helper.assertTrue(color != null && (color & 0xFFFFFF) == expected, "colour is " + color + ", expected " + Integer.toHexString(expected));
 	}
 }
