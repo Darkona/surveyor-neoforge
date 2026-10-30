@@ -19,6 +19,19 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 java.withSourcesJar()
 
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
+	}
+}
+
+configurations {
+	gametestImplementation.extendsFrom implementation
+	gametestCompileOnly.extendsFrom compileOnly
+	gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
 repositories {
 	mavenLocal()
 	mavenCentral()
@@ -26,6 +39,7 @@ repositories {
 
 neoForge {
 	version = project.neo_version
+	addModdingDependenciesTo sourceSets.gametest
 
 	parchment {
 		mappingsVersion = project.parchment_mappings_version
@@ -40,7 +54,13 @@ neoForge {
 			server()
 			programArgument '--nogui'
 		}
+		gameTestServer {
+			type = 'gameTestServer'
+			gameDirectory = project.file('run/gametest')
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
 		configureEach {
+			sourceSet = sourceSets.gametest
 			systemProperty 'forge.logging.markers', 'REGISTRIES'
 			logLevel = org.slf4j.event.Level.DEBUG
 		}
@@ -49,6 +69,7 @@ neoForge {
 	mods {
 		"${mod_id}" {
 			sourceSet(sourceSets.main)
+			sourceSet(sourceSets.gametest)
 		}
 	}
 
@@ -72,7 +93,13 @@ tasks.named('test', Test) {
 	// FML runs the tests from its own run folder: source guards find the sources through this
 	systemProperty 'surveyor.projectDir', project.projectDir.absolutePath
 	systemProperty 'surveyor.classes', sourceSets.main.java.destinationDirectory.get().asFile.absolutePath
+	dependsOn 'compileGametestJava'
 }
+
+tasks.register('freshGameTestWorld', Delete) {
+	delete 'run/gametest/world'
+}
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn 'freshGameTestWorld' }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
 	var replaceProperties = [

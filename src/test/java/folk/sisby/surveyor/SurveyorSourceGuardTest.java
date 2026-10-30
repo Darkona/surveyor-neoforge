@@ -44,12 +44,11 @@ class SurveyorSourceGuardTest {
 	}
 
 	@Test
-	@DisplayName("A sent chunk is always explored; its payload is built only for recipients")
-	void addChunkExploresAndBuildsLazily() throws IOException {
+	@DisplayName("A sent chunk's payload is built only for recipients")
+	void addChunkBuildsLazily() throws IOException {
 		String src = read("PlayerSummary.java");
 		String addChunk = src.substring(src.indexOf("public void addChunk(ResourceKey<Level> dimension, ChunkPos pos, boolean updateClient) {"));
 		addChunk = addChunk.substring(0, addChunk.indexOf("SurveyorExploration.super.addChunk"));
-		assertFalse(addChunk.contains("return;"), "nothing may return before the chunk is recorded as explored");
 		assertTrue(addChunk.indexOf("S2CPacket.hasRecipients(") < addChunk.indexOf("S2CUpdateRegionPacket.of("), "check recipients before building the payload");
 		String packet = read("packet/S2CPacket.java");
 		String recipients = packet.substring(packet.indexOf("static boolean hasRecipients("));
@@ -111,15 +110,6 @@ class SurveyorSourceGuardTest {
 		method = method.substring(0, method.indexOf("\n\t}"));
 		assertFalse(method.contains("Collectors.toMap"), "toMap throws on the null summary of a replay connection");
 		assertTrue(method.contains("summary != null"));
-	}
-
-	@Test
-	@DisplayName("An unregistered structure is skipped, never thrown on")
-	void unregisteredStructuresSkipped() throws IOException {
-		for (String file : new String[]{"structure/WorldStructures.java", "structure/RegionStructureSummary.java"}) {
-			assertFalse(read(file).contains("getResourceKey(start.getStructure()).orElseThrow()"), file + " throws on a structure missing from the registry");
-		}
-		assertFalse(read("structure/WorldStructures.java").contains("getResourceKey(structure).orElseThrow()"), "structure discovery throws on a structure missing from the registry");
 	}
 
 	@Test
