@@ -76,7 +76,7 @@ class SurveyorSourceGuardTest {
 	@Test
 	@DisplayName("Structure discovery skips unchanged views and allocates no boxes")
 	void structureDiscoveryCheap() throws IOException {
-		String src = read("Surveyor.java");
+		String src = read("structure/WorldStructures.java");
 		assertFalse(src.contains("inflatedBy("), "inflatedBy allocates a box per structure and per piece");
 		assertTrue(src.contains("serverSummary.viewHit("), "the view raycast must go through the per-player memo");
 	}
@@ -119,7 +119,7 @@ class SurveyorSourceGuardTest {
 		for (String file : new String[]{"structure/WorldStructures.java", "structure/RegionStructureSummary.java"}) {
 			assertFalse(read(file).contains("getResourceKey(start.getStructure()).orElseThrow()"), file + " throws on a structure missing from the registry");
 		}
-		assertFalse(read("Surveyor.java").contains("getResourceKey(structure).orElseThrow()"), "structure discovery throws on a structure missing from the registry");
+		assertFalse(read("structure/WorldStructures.java").contains("getResourceKey(structure).orElseThrow()"), "structure discovery throws on a structure missing from the registry");
 	}
 
 	@Test

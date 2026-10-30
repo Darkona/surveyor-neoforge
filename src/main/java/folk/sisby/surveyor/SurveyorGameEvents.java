@@ -2,31 +2,85 @@ package folk.sisby.surveyor;
 
 import folk.sisby.surveyor.config.SurveyorConfig;
 import folk.sisby.surveyor.landmark.Landmark;
+import folk.sisby.surveyor.landmark.PoiLandmarks;
 import folk.sisby.surveyor.landmark.WorldLandmarks;
 import folk.sisby.surveyor.landmark.component.LandmarkComponentTypes;
+import folk.sisby.surveyor.structure.WorldStructures;
+import folk.sisby.surveyor.terrain.WorldTerrain;
 import folk.sisby.surveyor.util.TextUtil;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class SurveyorGameEvents {
 	private SurveyorGameEvents() {
 	}
 
 	public static void register() {
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onRegisterCommands);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onPlayerLoggedIn);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onChunkLoad);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onChunkUnload);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onLevelUnload);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onServerTick);
+		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onLevelTick);
 		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onChunkSent);
 		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onRightClickBlock);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurveyorGameEvents::onDeath);
 		NeoForge.EVENT_BUS.addListener(SurveyorGameEvents::onClone);
+	}
+
+	private static void onRegisterCommands(RegisterCommandsEvent event) {
+		SurveyorCommands.registerCommands(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection());
+	}
+
+	private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+		if (event.getEntity() instanceof ServerPlayer player) ServerSummary.onPlayerJoin(player, player.server);
+	}
+
+	private static void onChunkLoad(ChunkEvent.Load event) {
+		if (event.getLevel() instanceof ServerLevel world && event.getChunk() instanceof LevelChunk chunk) {
+			WorldTerrain.onChunkLoad(world, chunk);
+			WorldStructures.onChunkLoad(world, chunk);
+			PoiLandmarks.onChunkLoad(world, chunk.getPos());
+		}
+	}
+
+	private static void onChunkUnload(ChunkEvent.Unload event) {
+		if (event.getLevel() instanceof ServerLevel world && event.getChunk() instanceof LevelChunk chunk) WorldTerrain.onChunkUnload(world, chunk);
+	}
+
+	private static void onLevelUnload(LevelEvent.Unload event) {
+		if (event.getLevel() instanceof ServerLevel world) PoiLandmarks.onLevelUnload(world);
+	}
+
+	private static void onServerTick(ServerTickEvent.Post event) {
+		ServerSummary.onTick(event.getServer());
+		if (SurveyorDebug.on) SurveyorDebug.tick(event.getServer().getTickCount());
+	}
+
+	private static void onLevelTick(LevelTickEvent.Post event) {
+		if (!(event.getLevel() instanceof ServerLevel world)) return;
+		WorldTerrain.onTick(world);
+		WorldStructures.onTick(world);
+		PoiLandmarks.onTick(world);
+		WorldStructures.checkExploration(world);
 	}
 
 	private static void onChunkSent(ChunkWatchEvent.Sent event) {
