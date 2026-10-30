@@ -32,6 +32,8 @@ Also listen to `TerrainUpdated`, `StructuresAdded` and `LandmarksAdded`, and add
 
 Listen to `LandmarksRemoved` too, but without a queue. Remove the landmarks from your map or queue directly.
 
+Surveyor calls every client event on the client thread. In singleplayer the change comes from the integrated server, so Surveyor hands the call over to the client thread, with copies of the chunk bitsets and of the key multimaps. Your listeners need no thread hop and no copies of their own.
+
 This fork adds `ExplorationReset` (`SurveyorClientEvents.Register.explorationReset`). It fires when the shared exploration of the client is replaced instead of extended, for example when the share group of the player changes. Chunks and structures that you got before may not be explored anymore. Drop what you drew and build it again from the world summaries and `SurveyorClient.getExploration()`.
 
 #### Terrain Rendering
