@@ -4,7 +4,7 @@ import com.mojang.authlib.GameProfile;
 import folk.sisby.surveyor.PlayerSummary;
 import folk.sisby.surveyor.ServerSummary;
 import folk.sisby.surveyor.Surveyor;
-import folk.sisby.surveyor.SurveyorPlayer;
+import folk.sisby.surveyor.PlayerSummary.SurveyorPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;

@@ -4,7 +4,7 @@ import folk.sisby.surveyor.Surveyor;
 import folk.sisby.surveyor.WorldSummary;
 import folk.sisby.surveyor.client.ClientSummary;
 import folk.sisby.surveyor.client.SurveyorClient;
-import folk.sisby.surveyor.client.SurveyorNetworkHandler;
+import folk.sisby.surveyor.client.ClientSummary.SurveyorNetworkHandler;
 import folk.sisby.surveyor.landmark.Landmark;
 import folk.sisby.surveyor.landmark.WorldLandmarks;
 import folk.sisby.surveyor.landmark.component.LandmarkComponentTypes;

@@ -37,6 +37,10 @@ import java.util.function.Predicate;
 import folk.sisby.surveyor.packet.S2CPacket;
 
 public interface PlayerSummary {
+	interface SurveyorPlayer {
+		PlayerSummary surveyor$getSummary();
+	}
+
 	String KEY_DATA = "surveyor";
 	String KEY_USERNAME = "username";
 

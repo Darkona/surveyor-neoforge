@@ -1,7 +1,7 @@
 package folk.sisby.surveyor.mixin;
 
 import folk.sisby.surveyor.ServerSummary;
-import folk.sisby.surveyor.SurveyorServer;
+import folk.sisby.surveyor.ServerSummary.SurveyorServer;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
