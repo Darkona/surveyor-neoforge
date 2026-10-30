@@ -63,7 +63,7 @@ class SurveyorSourceGuardTest {
 	@Test
 	@DisplayName("A player save reports the real online state")
 	void playerSaveKeepsOnlineState() throws IOException {
-		String src = read("mixin/MixinServerPlayerEntity.java");
+		String src = read("mixin/MixinServerPlayer.java");
 		assertTrue(src.contains("updatePlayer(Surveyor.getUuid(self), nbt, !self.hasDisconnected())"));
 	}
 

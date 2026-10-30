@@ -5,12 +5,12 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"MixinMinecraftServer",
-		"MixinServerPlayerEntity",
+		"MixinServerPlayer",
 		"MixinDebugPackets",
 		"MixinStructureStart"
 	],
 	"client": [
-		"client.MixinClientPlayNetworkHandler"
+		"client.MixinClientPacketListener"
 	],
 	"injectors": {
 		"defaultRequire": 1

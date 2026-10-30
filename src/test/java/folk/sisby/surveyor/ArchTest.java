@@ -96,6 +96,15 @@ class ArchTest {
 	}
 
 	@Test
+	void mixinsAreNamedAfterTheirMojmapTarget() {
+		for (JavaClass type : CLASSES) {
+			if (!type.isAnnotatedWith("org.spongepowered.asm.mixin.Mixin")) continue;
+			JavaClass[] targets = (JavaClass[]) type.getAnnotationOfType("org.spongepowered.asm.mixin.Mixin").get("value").orElseThrow();
+			assertEquals("Mixin" + targets[0].getSimpleName(), type.getSimpleName(), "mixin named after a target that is not its own");
+		}
+	}
+
+	@Test
 	void commonCodeDoesNotNameClientCode() {
 		noClasses().that(not(CLIENT)).and(not(LISTED_CLIENT_REFERENCE))
 			.should().dependOnClassesThat(CLIENT)
