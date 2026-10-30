@@ -8,6 +8,12 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 ## [Unreleased]
 
+### Changed
+- 2026-10-30: The mixins on the server player and the client connection are now `MixinServerPlayer` and `MixinClientPacketListener`, named after their NeoForge targets instead of the Fabric names of the original. Crash reports and mixin logs show the new names; nothing else changes.
+
+### Removed
+- 2026-10-30: For addon authors: Surveyor's access transformer no longer makes `WorldGenRegion.level` public. It came from the Fabric access widener of the original and Surveyor no longer reads it; an addon that used it must use `WorldGenRegion.getLevel()` or its own access transformer.
+
 ## [2.1.0+1.21-neoforge] - 2026-10-29
 
 ### Added
