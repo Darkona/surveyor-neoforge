@@ -6,6 +6,15 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 
 "Closes" means that this fork fully handles the bug or feature request. "Partly addresses", "Hardens against" and "Addresses" mean that it handles only the part that the entry describes, or that it removes a likely cause of a crash whose report does not have enough detail to confirm the fix. "Answers" means that the issue is a question, and the wiki answers it.
 
+## [Unreleased]
+
+### Added
+- 2026-10-29: GameTests check in a real server that a lit nether portal gets one landmark, that a sent chunk is always explored and that a structure missing from the registry is skipped. An architecture test keeps client code away from the dedicated server.
+
+### Changed
+- 2026-10-29: Nether portal landmarks come from NeoForge's portal event instead of a mixin. Portals lit with fire get the same landmark as before. A portal that another mod builds without lighting it no longer gets one.
+- 2026-10-29: For addon authors: the mixin interfaces `SurveyorPlayer`, `SurveyorServer` and `SurveyorNetworkHandler` are now nested in `PlayerSummary`, `ServerSummary` and `ClientSummary`. Use `PlayerSummary.of`, `ServerSummary.of` and `ClientSummary.of`, as before. `Surveyor.checkStructureExploration` is deprecated; use `WorldStructures.checkStructureExploration`.
+
 ## [2.0.0+1.21-neoforge] - 2026-09-29
 
 ### Added
