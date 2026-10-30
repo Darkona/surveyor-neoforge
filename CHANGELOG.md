@@ -14,6 +14,9 @@ Links such as `surveyor#150` go to the issues of the original projects, [Surveyo
 ### Removed
 - 2026-10-30: For addon authors: Surveyor's access transformer no longer makes `WorldGenRegion.level` public. It came from the Fabric access widener of the original and Surveyor no longer reads it; an addon that used it must use `WorldGenRegion.getLevel()` or its own access transformer.
 
+### Fixed
+- 2026-10-30: `/landmarks append`, `/landmarks trim` and `/waypoints append` work again. They always failed with "Command failed!", and the id suggestions of the first two failed too. They use your dimension unless you give one before `surveyor:color` (append) or after the component (trim); see the [Commands](https://github.com/Darkona/surveyor-neoforge/wiki/Commands) page.
+
 ## [2.1.0+1.21-neoforge] - 2026-10-29
 
 ### Added
